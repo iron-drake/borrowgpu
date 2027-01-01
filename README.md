@@ -120,10 +120,12 @@ A Mac with an M3, controlled from a server with 4 cores and no GPU, 1 January 20
 | A message there and back | 8 ms |
 | 16 MB there / back | 0.9 / 1.1 s |
 | Matrices of 512 / 1,024 / 2,048 | 616 / 1,133 / 1,155 GFLOP/s |
-| GPT with 1.8 million parameters, 32 x 128 letters per step | 0.10 s per step; the server needs 2.4 s |
-| Handwritten digits, 1,500 steps with 128 pictures | 61 s, then 98.9% of 10,000 new digits right |
-| The same digits with a PyTorch model, 1,000 steps with 128 pictures | 57 s, then 98.7% right |
-| Two galaxies with 8,192 stars, 1,000 steps | 65 s; the server needs 2.1 s per step, 33 times as long |
+| GPT with 1.8 million parameters, 32 x 128 letters per step | 0.10 s per step; the server needs 1.8 s with JAX and 2.0 s with PyTorch |
+| Handwritten digits, 1,500 steps with 128 pictures | 61 s, then 98.9% of 10,000 new digits right; about 4 times as fast as the server |
+| The same digits with a PyTorch model, 1,000 steps with 128 pictures | 57 s, then 98.7% right; about 3.5 times as fast as PyTorch on the server |
+| Two galaxies with 8,192 stars, 1,000 steps | 65 s; the server needs 1.2 s per step, 19 times as long |
+
+The server had other work to do, so these are its best times.
 
 In Firefox 162, through the relay, before the encryption: 347 / 879 / 493 GFLOP/s, and 0.13 s per step for the GPT. A GPT
 with 10.7 million parameters, 16 x 256 letters and 16 bits took 0.7 s per step and 1.25 GB. After a minute of work, the
