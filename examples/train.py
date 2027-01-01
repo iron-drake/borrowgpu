@@ -12,7 +12,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-import jaxtab
+import borrowgpu
 
 SIZES = {  # context, width, heads, layers, batch
     "tiny": (64, 64, 4, 2, 16),
@@ -73,7 +73,7 @@ if __name__ == "__main__":
     params = gpt.init(jax.random.key(0), config)
     print(f"{sum(x.size for x in jax.tree.leaves(params)):,} parameters")
 
-    gpu = jaxtab.connect(options.code, options.url, name="Claude, with a small GPT")
+    gpu = borrowgpu.connect(options.code, options.url, name="Claude, with a small GPT")
     print(gpu, gpu.facts)
     starts = np.random.default_rng(0).integers(0, len(tokens) - context - 1, (options.steps, batch)).astype(np.int32)
 

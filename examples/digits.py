@@ -69,8 +69,18 @@ def count_right(params, pictures, digits):
     return (network(params, unpack(pictures)).argmax(-1) == digits).sum()
 
 
+def digits_data():
+    """60,000 pictures with their digits to learn from, and 10,000 others."""
+    file = Path("data/mnist.npz")
+    if not file.exists():
+        file.parent.mkdir(exist_ok=True)
+        urllib.request.urlretrieve(DATA, file)
+    with np.load(file) as data:
+        return [data[k] for k in ("x_train", "y_train", "x_test", "y_test")]
+
+
 if __name__ == "__main__":
-    import jaxtab
+    import borrowgpu
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--code")
@@ -79,14 +89,9 @@ if __name__ == "__main__":
     parser.add_argument("--batch", type=int, default=128)
     options = parser.parse_args()
 
-    file = Path("data/mnist.npz")
-    if not file.exists():
-        file.parent.mkdir(exist_ok=True)
-        urllib.request.urlretrieve(DATA, file)
-    with np.load(file) as data:
-        pictures, digits, test_pictures, test_digits = (data[k] for k in ("x_train", "y_train", "x_test", "y_test"))
+    pictures, digits, test_pictures, test_digits = digits_data()
 
-    gpu = jaxtab.connect(options.code, options.url, name="JaxTab example: digits")
+    gpu = borrowgpu.connect(options.code, options.url, name="BorrowGPU example: digits")
     print(gpu)
     optimizer = optax.adamw(optax.cosine_decay_schedule(1e-3, options.steps))
     params = init(jax.random.key(0))

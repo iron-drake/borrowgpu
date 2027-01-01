@@ -1,4 +1,4 @@
-"""jaxtab relay: runs the relay on this computer, and with --tunnel gives it a temporary public address."""
+"""borrowgpu relay: runs the relay on this computer, and with --tunnel gives it a temporary public address."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from . import files, relay
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="jaxtab", description="Run JAX on the GPU of a browser tab on another computer.")
+    parser = argparse.ArgumentParser(prog="borrowgpu", description="Run JAX on the GPU of a browser tab on another computer.")
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("relay", help="hand out the page, and connect tabs with Python")
     command.add_argument("--port", type=int, default=4320)
@@ -54,7 +54,7 @@ def main() -> None:
             if public and not found:
                 found = True
                 print(f"Open this page on the computer with the GPU: {public[0]}/{address.split('/', 3)[3]}", flush=True)
-                print('Then, in Python on this computer: gpu = jaxtab.connect("the code from the page")', flush=True)
+                print('Then, in Python on this computer: gpu = borrowgpu.connect("the code from the page")', flush=True)
 
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:

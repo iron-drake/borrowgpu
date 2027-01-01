@@ -64,6 +64,6 @@ const [input, output] = process.argv.slice(2);
 const options = { bundle: true, format: 'esm', logLevel: 'warning' } as const;
 if (input) await build({ ...options, entryPoints: [input], outfile: output!, plugins: [changeJaxJs] });
 else {
-  await build({ ...options, entryPoints: ['web/worker.ts'], outdir: 'python/jaxtab/web', minify: true, plugins: [changeJaxJs] });
-  await build({ ...options, entryPoints: ['web/page.ts'], outdir: 'python/jaxtab/web', minify: true });
+  await build({ ...options, entryPoints: ['web/worker.ts'], outdir: 'python/borrowgpu/web', minify: true, plugins: [changeJaxJs] });
+  await build({ ...options, entryPoints: ['web/page.ts'], outdir: 'python/borrowgpu/web', minify: true });
 }

@@ -68,7 +68,7 @@ def draw(places, width=78, height=24):
 
 
 if __name__ == "__main__":
-    import jaxtab
+    import borrowgpu
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--code")
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     parser.add_argument("--steps", type=int, default=1000)
     options = parser.parse_args()
     places, speeds, masses = start(options.stars)
-    gpu = jaxtab.connect(options.code, options.url, name="JaxTab example: galaxies")
+    gpu = borrowgpu.connect(options.code, options.url, name="BorrowGPU example: galaxies")
     print(gpu, draw(places), sep="\n")
     state = (places, speeds, gpu.run(pull, places, masses))
     state, report = gpu.loop(step, state, options.steps, masses, np.float32(0.005), label="Galaxies")

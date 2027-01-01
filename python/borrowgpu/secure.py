@@ -30,7 +30,7 @@ def split_code(code: str) -> tuple[str, bytes]:
 
 
 def derive(secret: bytes, salt: bytes, purpose: str, length: int) -> bytes:
-    return HKDF(hashes.SHA256(), length, salt, f"jaxtab {purpose}".encode()).derive(secret)
+    return HKDF(hashes.SHA256(), length, salt, f"borrowgpu {purpose}".encode()).derive(secret)
 
 
 def encode(data: bytes) -> str:

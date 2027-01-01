@@ -11,4 +11,4 @@ def __getattr__(name):
     for module, names in _PLACES.items():
         if name in names:
             return getattr(import_module(f".{module}", __name__), name)
-    raise AttributeError(f"jaxtab has no {name}")
+    raise AttributeError(f"borrowgpu has no {name}")

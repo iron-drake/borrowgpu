@@ -1,9 +1,9 @@
 {
-  "name": "jaxtab",
+  "name": "borrowgpu",
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "build": "node build.ts && cp web/index.html python/jaxtab/web/",
+    "build": "node build.ts && cp web/index.html python/borrowgpu/web/",
     "check": "tsc"
   },
   "keywords": [],

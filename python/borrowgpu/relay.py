@@ -27,7 +27,7 @@ FILES = {"": ("index.html", "text/html; charset=utf-8"), "assets/page.js": ("pag
 LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # without those that look alike
 ROOM_SECONDS = 600
 ATTEMPTS = 60  # per minute, from everybody
-log = logging.getLogger("jaxtab.relay")
+log = logging.getLogger("borrowgpu.relay")
 
 
 @dataclass(eq=False)

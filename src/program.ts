@@ -1,4 +1,4 @@
-// Runs a program recorded by python/jaxtab/recorder.py with jax-js. A program can only do what is listed here: arithmetic
+// Runs a program recorded by python/borrowgpu/recorder.py with jax-js. A program can only do what is listed here: arithmetic
 // on tensors. Every result is checked against the shape and type that the program announces.
 
 import { jit, lax, numpy as np, vjp, type Array as JaxArray, type DType as JaxDType } from '@jax-js/jax';

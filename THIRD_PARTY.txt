@@ -1,4 +1,4 @@
-The page of JaxTab contains jax-js (https://github.com/ekzhang/jax-js), changed in three places, see build.ts.
+The page of BorrowGPU contains jax-js (https://github.com/ekzhang/jax-js), changed in three places, see build.ts.
 
 MIT License
 

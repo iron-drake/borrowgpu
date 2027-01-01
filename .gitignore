@@ -5,5 +5,5 @@ build/
 __pycache__/
 data/
 # built by node build.ts
-python/jaxtab/web/
+python/borrowgpu/web/
 site/

@@ -42,17 +42,17 @@ worker.onmessage = ({ data }: MessageEvent<News>) => {
     $('who').textContent = data.name;
     show('asking');
     state('Somebody wants to connect.');
-    document.title = '● Allow? – JaxTab';
+    document.title = '● Allow? – BorrowGPU';
   }
   if (data.type === 'connected') {
     show('working');
     state(`Connected with ${data.name}.`);
-    document.title = 'Connected – JaxTab';
+    document.title = 'Connected – BorrowGPU';
     void stayAwake();
   }
   if (data.type === 'disconnected') {
     void awake?.release();
-    document.title = 'JaxTab – Lend your GPU';
+    document.title = 'BorrowGPU – Lend your GPU';
     show('pairing');
   }
   if (data.type === 'offline') {

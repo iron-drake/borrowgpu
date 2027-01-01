@@ -1,5 +1,5 @@
-"""From Python over the relay to a real page in Chromium: JAXTAB_TAB=1 pytest tests/test_tab.py (after npm run build).
-JAXTAB_TAB=firefox does the same in Firefox."""
+"""From Python over the relay to a real page in Chromium: BORROWGPU_TAB=1 pytest tests/test_tab.py (after npm run build).
+BORROWGPU_TAB=firefox does the same in Firefox."""
 
 import json
 import os
@@ -12,14 +12,14 @@ import gpt
 import jax
 import numpy as np
 import pytest
-import jaxtab
+import borrowgpu
 import train
-from jaxtab import files
+from borrowgpu import files
 
-pytestmark = pytest.mark.skipif("JAXTAB_TAB" not in os.environ, reason="needs Docker, and JAXTAB_TAB=1")
-HERE, PORT = Path(__file__).parent, 4330 if os.environ.get("JAXTAB_TAB") == "firefox" else 4329
+pytestmark = pytest.mark.skipif("BORROWGPU_TAB" not in os.environ, reason="needs Docker, and BORROWGPU_TAB=1")
+HERE, PORT = Path(__file__).parent, 4330 if os.environ.get("BORROWGPU_TAB") == "firefox" else 4329
 URL = f"http://localhost:{PORT}/test/"
-SCRIPT = "tests/open-tab-firefox.mjs" if os.environ.get("JAXTAB_TAB") == "firefox" else "tests/open-tab.mjs"
+SCRIPT = "tests/open-tab-firefox.mjs" if os.environ.get("BORROWGPU_TAB") == "firefox" else "tests/open-tab.mjs"
 LIMIT = os.environ.get("MEMORY", "900")
 
 
@@ -34,14 +34,14 @@ def wait_for(path: Path, seconds=60):
 @pytest.fixture(scope="module")
 def tab(tmp_path_factory):
     folder = tmp_path_factory.mktemp("tab")
-    files.KEY, files.RELAY = folder / "key.json", folder / "jaxtab" / "relay.json"
-    firefox = os.environ.get("JAXTAB_TAB") == "firefox"
+    files.KEY, files.RELAY = folder / "key.json", folder / "borrowgpu" / "relay.json"
+    firefox = os.environ.get("BORROWGPU_TAB") == "firefox"
     page_url = URL if firefox else f"http://localhost:{PORT + 10}/"  # Firefox: the page of the relay. Chromium: one from elsewhere
     site = None
     if not firefox:
         subprocess.run(["node", "site.ts", URL, str(folder / "site")], check=True, cwd=HERE.parent)
         site = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT + 10), "-d", str(folder / "site")], stderr=subprocess.DEVNULL)
-    relay = subprocess.Popen([sys.executable, "-m", "jaxtab", "relay", "--port", str(PORT), "--path", "test", "--page", page_url.rstrip("/")], cwd=HERE.parent, env={**os.environ, "PYTHONPATH": "python", "XDG_CACHE_HOME": str(folder)})
+    relay = subprocess.Popen([sys.executable, "-m", "borrowgpu", "relay", "--port", str(PORT), "--path", "test", "--page", page_url.rstrip("/")], cwd=HERE.parent, env={**os.environ, "PYTHONPATH": "python", "XDG_CACHE_HOME": str(folder)})
     page = subprocess.Popen(
         ["docker", "run", "--rm", "--init", "--oom-score-adj=1000", f"--memory={LIMIT}m", f"--memory-swap={LIMIT}m", "--ipc=host",
          "--network=host", "-u", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp", "-v", f"{HERE.parent}:/app:ro", "-v", f"{folder}:/tab",
@@ -56,18 +56,18 @@ def tab(tmp_path_factory):
 
 def test_everything(tab):
     code = wait_for(tab / "code")
-    with pytest.raises(jaxtab.TabError, match="no tab has this code"):
-        jaxtab.connect("AAAA-AAAA-AAAA-AAAA", URL)
+    with pytest.raises(borrowgpu.TabError, match="no tab has this code"):
+        borrowgpu.connect("AAAA-AAAA-AAAA-AAAA", URL)
     with pytest.raises(ValueError, match="16 letters"):
-        jaxtab.connect("AAAA-AAAA", URL)
-    with pytest.raises(jaxtab.TabError, match="the code is wrong"):  # the right room, but not the secret
-        jaxtab.connect(code[:5] + "AAAA-AAAA-AAAA", URL)
+        borrowgpu.connect("AAAA-AAAA", URL)
+    with pytest.raises(borrowgpu.TabError, match="the code is wrong"):  # the right room, but not the secret
+        borrowgpu.connect(code[:5] + "AAAA-AAAA-AAAA", URL)
     while (new := wait_for(tab / "code")) == code:
         time.sleep(0.1)
     code = new
-    gpu = jaxtab.connect(code, name="The test")  # knows the relay on this computer
-    with pytest.raises(jaxtab.TabError, match="no tab has this code"):
-        jaxtab.connect(code, URL)  # it only works once
+    gpu = borrowgpu.connect(code, name="The test")  # knows the relay on this computer
+    with pytest.raises(borrowgpu.TabError, match="no tab has this code"):
+        borrowgpu.connect(code, URL)  # it only works once
     assert gpu.direct, "the data should not go through the relay"
     assert gpu.facts["gpu"] and files.KEY.stat().st_mode & 0o077 == 0
 
@@ -86,7 +86,7 @@ def test_everything(tab):
     np.testing.assert_allclose(gpu.get(total), (big * 2).sum(0), rtol=1e-4, atol=1e-3)
 
     # An error there is an error here, and the connection survives it
-    with pytest.raises(jaxtab.TabError, match="GPU memory"):
+    with pytest.raises(borrowgpu.TabError, match="GPU memory"):
         gpu.get(gpu.run(lambda x: jax.numpy.outer(x, x), np.ones(40_000, np.float32)))
     with pytest.raises(TypeError, match="same form"):
         gpu.loop(lambda s, n: (s.sum(), {}), np.ones(3, np.float32), 2)
@@ -121,7 +121,7 @@ def test_everything(tab):
 
     # Another program continues with the key of this one
     gpu.close()
-    again = jaxtab.connect(direct=False)  # this time through the relay
+    again = borrowgpu.connect(direct=False)  # this time through the relay
     assert not again.direct and again.get(again.run(lambda x: x + 1, 1.0)) == 2
 
     # "End the connection" on the page ends everything
@@ -131,7 +131,7 @@ def test_everything(tab):
     log = json.loads(wait_for(tab / "log"))
     assert log["shown"] and log["code"] != code, log
     print(log["log"])
-    with pytest.raises(jaxtab.TabError):
+    with pytest.raises(borrowgpu.TabError):
         again.put(1.0)
-    with pytest.raises(jaxtab.TabError):
-        jaxtab.connect()
+    with pytest.raises(borrowgpu.TabError):
+        borrowgpu.connect()

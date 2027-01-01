@@ -5,9 +5,9 @@ import time
 
 import numpy as np
 
-import jaxtab
+import borrowgpu
 
-gpu = jaxtab.connect(*sys.argv[1:3], name="Claude, speed test") if len(sys.argv) > 2 else jaxtab.connect()
+gpu = borrowgpu.connect(*sys.argv[1:3], name="Claude, speed test") if len(sys.argv) > 2 else borrowgpu.connect()
 print(gpu.facts, flush=True)
 trips = []
 for _ in range(10):

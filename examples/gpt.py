@@ -1,4 +1,4 @@
-"""A small GPT in plain JAX, with its training step. Nothing in here knows about jaxtab."""
+"""A small GPT in plain JAX, with its training step. Nothing in here knows about borrowgpu."""
 
 from typing import NamedTuple
 

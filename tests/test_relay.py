@@ -6,7 +6,7 @@ import json
 import threading
 
 import pytest
-from jaxtab import relay, secure
+from borrowgpu import relay, secure
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 from websockets.sync.client import connect
 
@@ -28,7 +28,7 @@ def get(address, path):
 
 def test_page(address):
     page = get(address, "/secret/")
-    assert page.status == 200 and b"JaxTab" in page.read() and "default-src 'none'" in page.headers["content-security-policy"]
+    assert page.status == 200 and b"BorrowGPU" in page.read() and "default-src 'none'" in page.headers["content-security-policy"]
     assert get(address, "/secret/assets/worker.js").headers["content-type"] == "text/javascript"
     for path in ("/", "/secret", "/secret/../pyproject.toml", "/secret/relay.py", "/other/"):
         assert get(address, path).status == 404

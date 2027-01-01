@@ -1,4 +1,4 @@
-"""What JaxTab remembers on this computer."""
+"""What BorrowGPU remembers on this computer."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "jaxtab"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "borrowgpu"
 KEY = CACHE / "key.json"  # of the last connection
 RELAY = CACHE / "relay.json"  # while one runs here
 

@@ -25,7 +25,7 @@ class DirectLine:
         self._webrtc = webrtc
         self._received: queue.Queue = queue.Queue()
         self._loop = asyncio.new_event_loop()
-        threading.Thread(target=self._loop.run_forever, daemon=True, name="jaxtab-direct").start()
+        threading.Thread(target=self._loop.run_forever, daemon=True, name="borrowgpu-direct").start()
         self._opened = threading.Event()
         self._over = False
         try:
@@ -40,7 +40,7 @@ class DirectLine:
     async def _start(self) -> str:
         servers = [self._webrtc.RTCIceServer(urls=STUN)]
         self._peer = self._webrtc.RTCPeerConnection(self._webrtc.RTCConfiguration(ice_servers=servers))
-        self._channel = self._peer.create_data_channel("jaxtab")
+        self._channel = self._peer.create_data_channel("borrowgpu")
         self._channel.on("open", lambda *_: self._opened.set())
         self._channel.on("message", lambda event: self._received.put(event.data))
         self._channel.on("close", lambda *_: self._end())

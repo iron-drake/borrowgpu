@@ -1,4 +1,4 @@
-// Encryption between the tab and Python. The explanation is in python/jaxtab/secure.py, the other half of this.
+// Encryption between the tab and Python. The explanation is in python/borrowgpu/secure.py, the other half of this.
 
 type Bytes = Uint8Array<ArrayBuffer>;
 const { subtle } = crypto;
@@ -31,7 +31,7 @@ export const encode = (data: Bytes) => btoa(String.fromCharCode(...data));
 
 async function derive(secret: Bytes, salt: Bytes, purpose: string, length: number): Promise<Bytes> {
   const key = await subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']);
-  return new Uint8Array(await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: text.encode(`jaxtab ${purpose}`) }, key, length * 8));
+  return new Uint8Array(await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: text.encode(`borrowgpu ${purpose}`) }, key, length * 8));
 }
 const aes = (key: Bytes) => subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt', 'decrypt']);
 

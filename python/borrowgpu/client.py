@@ -21,11 +21,11 @@ from .recorder import Program, is_key, record
 from .secure import Cipher, Handshake, split_code
 from .wire import pack, unpack
 
-RELAY = "https://irondrake.dev/jaxtab/"  # introduces everybody who has no relay of their own
+RELAY = "https://irondrake.dev/borrowgpu/"  # introduces everybody who has no relay of their own
 PIECE = 2**17  # WebRTC takes 2**18 at most
 ON_THE_WAY = 8  # pieces that the tab has not confirmed yet
 CONFIRMATION = 2
-log = logging.getLogger("jaxtab")
+log = logging.getLogger("borrowgpu")
 
 
 class TabError(Exception):
@@ -49,14 +49,14 @@ def connect(code: str | None = None, url: str | None = None, name: str | None = 
     """Connects with a tab. It shows `code`, and somebody has to click "Allow" there.
 
     Later calls need no code: they use the last connection, until it is ended on the page or the tab is closed. `url` is
-    the address of a relay. Without it: JAXTAB_URL, or a relay that runs on this computer, or the public one.
+    the address of a relay. Without it: BORROWGPU_URL, or a relay that runs on this computer, or the public one.
 
     The data goes directly to the tab if the two networks allow it, and through the relay otherwise, or if `direct` is
     False.
     """
     if code:
         place, secret = split_code(code)
-        url = url or os.environ.get("JAXTAB_URL") or files.read(files.RELAY).get("url") or RELAY
+        url = url or os.environ.get("BORROWGPU_URL") or files.read(files.RELAY).get("url") or RELAY
     else:
         saved = files.read(files.KEY)
         if not saved:

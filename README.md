@@ -1,31 +1,31 @@
-# JaxTab
+# BorrowGPU
 
-Run JAX on another computer's GPU through a browser tab. Powered by WebGPU, nothing to install there.
+Use another computer's GPU through a browser tab, for JAX and PyTorch. Powered by WebGPU, nothing to install there.
 
 ```python
-import jaxtab
+import borrowgpu
 
-gpu = jaxtab.connect("K7FP-29QX-MR4T-8BWC")              # the code that the tab shows
+gpu = borrowgpu.connect("K7FP-29QX-MR4T-8BWC")           # the code that the tab shows
 state, report = gpu.loop(train_step, state, 1000, data)  # your JAX function; the whole loop runs in the tab
 params = gpu.get(state[0])
 ```
 
-Your function is ordinary JAX. Gradients, Optax and your own model stay as they are. JAX records the function on your
-computer, which needs no GPU, and the tab gets a list of operations on tensors. No code arrives there. The two computers
-talk directly with WebRTC if their networks allow it.
+Your function is ordinary JAX, or a [PyTorch model](#pytorch). Gradients, Optax and your own model stay as they are. JAX
+records the function on your computer, which needs no GPU, and the tab gets a list of operations on tensors. No code
+arrives there. The two computers talk directly with WebRTC if their networks allow it.
 
-JaxTab is not connected with Google or the JAX team. The tab computes with [jax-js](https://github.com/ekzhang/jax-js) by
+BorrowGPU is not connected with Google, or the teams of JAX and PyTorch. The tab computes with [jax-js](https://github.com/ekzhang/jax-js) by
 Eric Zhang.
 
 ## How to use it
 
 1. On the computer with Python (3.12 or later; JAX for the CPU is enough):
 
-       pip install https://github.com/iron-drake/jaxtab/releases/download/v0.1.0/jaxtab-0.1.0-py3-none-any.whl
+       pip install https://github.com/iron-drake/borrowgpu/releases/download/v0.2.0/borrowgpu-0.2.0-py3-none-any.whl
 
-2. On the computer with the GPU, open **https://iron-drake.github.io/jaxtab/** in a current browser. The page
+2. On the computer with the GPU, open **https://iron-drake.github.io/borrowgpu/** in a current browser. The page
    shows a code. Edge was faster than Firefox, and Chrome should be the same as Edge.
-3. Call `jaxtab.connect` with the code, and click "Allow" on the page.
+3. Call `borrowgpu.connect` with the code, and click "Allow" on the page.
 
 The code works once and expires after 10 minutes. The connection has no time limit: it stays open until you click "End the
 connection" or close the tab. Until then, the same computer can come back without a new code.
@@ -37,7 +37,7 @@ This is a first version. Its names and its format can still change.
 | `gpu.loop(step, state, steps, *rest)` | Repeats `state, report = step(state, number, *rest)` in the tab. `report` is a dictionary of single numbers, such as the loss. The page draws them. |
 | `gpu.run(function, *args)` | Computes a function once. |
 | `gpu.put(tree)`, `gpu.get(tree)` | Copies tensors there and back. Results stay there until you get them. |
-| `jaxtab.connect()` | Without a code: the last connection again, for the next program. |
+| `borrowgpu.connect()` | Without a code: the last connection again, for the next program. |
 
 `step` gets the number of the step, so it can take its batch from data that is already in the tab. See
 [examples/train.py](examples/train.py). Save your state from time to time: if the tab is closed, everything in it is gone.
@@ -47,6 +47,34 @@ Two more examples: [digits.py](examples/digits.py) learns to read handwriting wi
 
 **For agents:** this is all there is, use it from Python. Ask your user to open the page and to send you the code. Long
 loops should run in parts of some hundred steps.
+
+## PyTorch
+
+The model and the loss stay PyTorch. [torchax](https://github.com/google/torchax) by Google turns them into JAX, and the
+optimizer comes from [Optax](https://optax.readthedocs.io):
+
+```python
+import borrowgpu, optax
+import torch.nn.functional as F
+from borrowgpu.torch import load, training
+
+gpu = borrowgpu.connect("K7FP-29QX-MR4T-8BWC")
+state, step = training(model, F.cross_entropy, optax.adamw(1e-3), batch=64)
+state, report = gpu.loop(step, state, 1000, inputs, targets)  # each step takes 64 random examples
+load(model, gpu.get(state))                                   # the trained weights, back in your model
+```
+
+It needs two more packages: `pip install torch` and `pip install git+https://github.com/google/torchax`. The released
+version of torchax does not work with PyTorch 2.16. [digits_torch.py](examples/digits_torch.py) is a whole example.
+
+For more than that, `from_torch(model)` gives the weights and the model as a function for JAX, and `function(f)` turns a
+function of PyTorch into one.
+
+- Loss and gradients are the same as from PyTorch itself. That was tested with convolutions, groups, LSTM and attention,
+  and with small versions of GPT-2, Llama, Qwen3, BERT, ViT and ResNet from Hugging Face. 30 steps of training give the
+  same weights as the AdamW of PyTorch.
+- Dropout works, with other random numbers than in PyTorch.
+- While torchax is loaded, the optimizers of PyTorch itself do not work in the same program.
 
 ## Is it safe?
 
@@ -64,13 +92,13 @@ A small relay introduces the two sides, which takes a few kilobytes. Normally th
 when and from which addresses the two sides connect, and how much they send if it goes through there, but not what.
 If there is no direct way between two networks, it passes on up to 50 MB per connection.
 
-To need nobody else, run `jaxtab relay --tunnel` on the computer with Python. It hands out the page as well, prints its
-address, and has no limit. `jaxtab.connect` finds it by itself. It needs
+To need nobody else, run `borrowgpu relay --tunnel` on the computer with Python. It hands out the page as well, prints its
+address, and has no limit. `borrowgpu.connect` finds it by itself. It needs
 [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/), because
 browsers only give their GPU to pages with https. If the tab is on the same computer, leave out `--tunnel`.
 
 For a copy of the page on GitHub Pages or another plain web server: `npm run build && node site.ts https://your.relay/`
-writes it into the folder `site`, and the relay has to know it: `jaxtab relay --page https://name.github.io`.
+writes it into the folder `site`, and the relay has to know it: `borrowgpu relay --page https://name.github.io`.
 
 ## What works
 
@@ -107,12 +135,13 @@ stars, can be faster if they are calculated twice. See `nearness` in [galaxy.py]
 
     python3 -m venv .venv && .venv/bin/pip install -e . optax pytest && npm install && npm run build
     .venv/bin/pytest                                            # the operations against JAX, with WebAssembly in Node
-    JAXTAB_DEVICE=browser .venv/bin/pytest tests/test_same_as_jax.py   # the same with WebGPU in Chromium
-    JAXTAB_TAB=1 .venv/bin/pytest tests/test_tab.py             # the whole way, in Chromium (or JAXTAB_TAB=firefox)
+                                                                # and PyTorch models, if torch and torchax are there
+    BORROWGPU_DEVICE=browser .venv/bin/pytest tests/test_same_as_jax.py   # the same with WebGPU in Chromium
+    BORROWGPU_TAB=1 .venv/bin/pytest tests/test_tab.py             # the whole way, in Chromium (or BORROWGPU_TAB=firefox)
 
 The tests in browsers need Docker, and imitate a GPU. `MEMORY=900` changes their limit in MB.
 
-1. `python/jaxtab/recorder.py` turns what JAX records into a short list of simple operations.
+1. `python/borrowgpu/recorder.py` turns what JAX records into a short list of simple operations.
 2. `client.py` sends it, `secure.py` encrypts, `direct.py` is the direct line, `relay.py` introduces the two.
 3. `web/` is the page, `src/session.ts` and `src/program.ts` run the list with jax-js.
 4. `build.ts` changes three places of jax-js while bundling, so that a step needs memory only for what it still uses.

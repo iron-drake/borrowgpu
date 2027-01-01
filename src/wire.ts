@@ -1,4 +1,4 @@
-// One message for everything, as in python/jaxtab/wire.py: a line of JSON, then the numbers of the tensors.
+// One message for everything, as in python/borrowgpu/wire.py: a line of JSON, then the numbers of the tensors.
 
 export type DType = 'float32' | 'float16' | 'int32' | 'uint32' | 'bool';
 export type Kind = { shape: number[]; dtype: DType };

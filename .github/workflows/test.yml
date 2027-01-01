@@ -1,7 +1,6 @@
 name: Test
 on:
   push:
-    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -16,5 +15,30 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.14", cache: pip, cache-dependency-path: pyproject.toml }
       - run: npm ci && npm run check && npm run build
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e . optax pytest "torchax @ git+https://github.com/google/torchax@a83f8ca04fb7da6b23c77de6e1b0d44a238c1fa8"
+      - run: pytest tests/test_relay.py tests/test_same_as_jax.py tests/test_torch.py
+
+  # The whole way: Python, the relay, and the page in a browser with an imitated GPU
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Chromium, run: "BORROWGPU_TAB=1 pytest tests/test_tab.py" }
+          - { name: Firefox, run: "BORROWGPU_TAB=firefox pytest tests/test_tab.py" }
+          - { name: WebGPU, run: "BORROWGPU_DEVICE=browser pytest tests/test_same_as_jax.py" }
+    name: ${{ matrix.name }}
+    env: { MEMORY: 3000 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, cache: npm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14", cache: pip, cache-dependency-path: pyproject.toml }
+      - run: npm ci && npm run build
       - run: pip install -e . optax pytest
-      - run: pytest tests/test_relay.py tests/test_same_as_jax.py
+      - run: docker pull -q mcr.microsoft.com/playwright:v1.66.1-noble
+      - run: ${{ matrix.run }}
