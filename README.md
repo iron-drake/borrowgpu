@@ -27,6 +27,9 @@ Eric Zhang.
    shows a code. Edge was faster than Firefox, and Chrome should be the same as Edge.
 3. Call `jaxtab.connect` with the code, and click "Allow" on the page.
 
+The code works once and expires after 10 minutes. The connection has no time limit: it stays open until you click "End the
+connection" or close the tab. Until then, the same computer can come back without a new code.
+
 This is a first version. Its names and its format can still change.
 
 | | |
