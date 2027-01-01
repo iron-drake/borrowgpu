@@ -79,6 +79,8 @@ def is_key(x) -> bool:
 
 def raw(x):
     """Keys for random numbers are an opaque type of JAX. In here, a key is two whole numbers."""
+    if getattr(x, "dtype", None) == jax.dtypes.float0:  # JAX's sign for "no gradient", nobody calculates with it
+        return jax.ShapeDtypeStruct(x.shape, bool)
     if not is_key(x):
         return x
     if x.dtype._impl.name != "threefry2x32":
@@ -329,6 +331,8 @@ class Recorder:
 
     def constant(self, value):
         value = np.asarray(jax.random.key_data(value) if is_key(value) else value)
+        if value.dtype == jax.dtypes.float0:
+            value = np.zeros(value.shape, bool)
         type_of(value)
         if value.ndim == 0:
             return literal(value)
@@ -482,6 +486,12 @@ class Recorder:
             return x
 
         return self.replace(steps, avals, inputs)
+
+    def do_empty(self, eqn, p, inputs, avals, one):
+        out = eqn.outvars[0].aval
+        # Whatever was in memory. Often nobody uses it, so a type that the browser does not have is no problem.
+        dtype = np.dtype(out.dtype).name if np.dtype(out.dtype).name in DTYPES else "int32"
+        return [self.emit("broadcast", [literal(np.zeros((), dtype))], {"shape": ints(out.shape), "dtype": dtype}, axes=[])]
 
     def do_rev(self, eqn, p, inputs, avals, one):
         return one("flip", axes=ints(p["dimensions"]))
