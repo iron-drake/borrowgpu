@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JaxTab – Lend your GPU</title>
+<style>
+  :root { color-scheme: light dark; --paper: light-dark(#fff, #191919); --ink: light-dark(#191919, #efefef); --soft: light-dark(#666, #9c9c9c);
+    --line: light-dark(#e7e7e7, #303030); --axis: light-dark(#c2c2c2, #474747); --blue: light-dark(#257de0, #338ced); --bad: light-dark(#b3261e, #ff8a80); }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 46rem; padding: 2.5rem 1.25rem 4rem; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; line-height: 1.2; }
+  p { margin: .5rem 0; max-width: 60ch; }
+  .soft, dt { color: var(--soft); }
+  [hidden] { display: none !important; }
+  section { margin-top: 2rem; }
+  #code { display: block; margin: .25rem 0; font: 600 clamp(1.35rem, 6.4vw, 2.6rem)/1.3 ui-monospace, monospace; letter-spacing: .03em; user-select: all; }
+  button { font: inherit; padding: .55rem 1.1rem; border-radius: .5rem; border: 1px solid var(--axis); background: none; color: inherit; cursor: pointer; }
+  button.main { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1rem; margin: 0; }
+  dd { margin: 0; font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  figure { margin: 1.5rem 0 0; }
+  figcaption { font-weight: 600; }
+  svg { display: block; width: 100%; height: 16rem; margin-top: .5rem; touch-action: pan-y; }
+  svg text { font-size: 12px; fill: var(--soft); font-variant-numeric: tabular-nums; }
+  #hover { min-height: 1.5em; font-variant-numeric: tabular-nums; }
+  ol { margin: .5rem 0 0; padding: 0; list-style: none; font-size: .92rem; }
+  li { padding: .35rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  li.failed { color: var(--bad); }
+</style>
+<h1>Lend your GPU</h1>
+<p class="soft">JaxTab lets a program on another computer calculate with the GPU of this one.</p>
+<p id="state" role="status">Looking for the GPU…</p>
+
+<section id="pairing" hidden>
+  <p class="soft">Give this code to the person or agent that may use it. It works once, for 10 minutes.</p>
+  <output id="code"></output>
+</section>
+
+<section id="asking" hidden>
+  <p><strong id="who"></strong> has the code and wants to compute here.</p>
+  <p class="soft">It can run calculations on your GPU until you end it. It cannot read your files or other tabs, and what it sends is encrypted on the way. The computer can get warm, and the screen may stutter.</p>
+  <div class="row"><button class="main" id="allow">Allow</button><button id="refuse">Refuse</button></div>
+</section>
+
+<section id="working" hidden>
+  <dl>
+    <div><dt>Step</dt><dd id="step">–</dd></div>
+    <div><dt id="label">Value</dt><dd id="value">–</dd></div>
+    <div><dt>Steps per second</dt><dd id="speed">–</dd></div>
+    <div><dt>GPU memory</dt><dd id="memory">–</dd></div>
+  </dl>
+  <figure id="figure" hidden>
+    <figcaption id="caption"></figcaption>
+    <svg id="chart" role="img" aria-labelledby="caption"></svg>
+    <div id="hover" class="soft"></div>
+  </figure>
+  <div class="row"><button id="end">End the connection</button></div>
+  <ol id="jobs" aria-label="Finished jobs"></ol>
+</section>
+<script type="module" src="assets/page.js"></script>
+</html>

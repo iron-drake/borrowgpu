@@ -1,0 +1,9 @@
+.venv/
+node_modules/
+dist/
+build/
+__pycache__/
+data/
+# built by node build.ts
+python/jaxtab/web/
+site/
