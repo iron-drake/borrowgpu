@@ -21,7 +21,7 @@ Eric Zhang.
 
 1. On the computer with Python (3.12 or later; JAX for the CPU is enough):
 
-       pip install https://github.com/iron-drake/borrowgpu/releases/download/v0.2.0/borrowgpu-0.2.0-py3-none-any.whl
+       pip install https://github.com/iron-drake/borrowgpu/releases/download/v0.3.0/borrowgpu-0.3.0-py3-none-any.whl
 
 2. On the computer with the GPU, open **https://iron-drake.github.io/borrowgpu/** in a current browser. The page
    shows a code. Edge was faster than Firefox, and Chrome should be the same as Edge.
@@ -89,14 +89,15 @@ On the way, everything is encrypted from Python to the tab, with a secret that i
 it, and normally only introduces the two sides. But who hands out the page could hand out another one. So use a page that
 you trust. The one on GitHub Pages is built from this repository by GitHub itself.
 
-## A relay of your own
+## The relay, and one of your own
 
-A small relay introduces the two sides, which takes a few kilobytes. Normally that is one at irondrake.dev. It sees
-when and from which addresses the two sides connect, and how much they send if it goes through there, but not what.
-If there is no direct way between two networks, it passes on up to 50 MB per connection.
+A small relay introduces the two sides, which takes a few kilobytes. Normally that is one at borrowgpu.irondrake.dev, a
+[Cloudflare Worker](worker/index.ts). It sees when and from which addresses the two sides connect, stores no addresses,
+and does not pass on any data.
 
-To need nobody else, run `borrowgpu relay --tunnel` on the computer with Python. It hands out the page as well, prints its
-address, and has no limit. `borrowgpu.connect` finds it by itself. It needs
+So the two networks have to allow a direct connection. Two home networks normally do, mobile networks and strict company
+networks often do not. Then run `borrowgpu relay --tunnel` on the computer with Python. It hands out the page as well,
+prints its address, and passes on the data, still encrypted. `borrowgpu.connect` finds it by itself. It needs
 [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/), because
 browsers only give their GPU to pages with https. If the tab is on the same computer, leave out `--tunnel`.
 

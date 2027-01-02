@@ -90,21 +90,14 @@ class Relay:
         taken = {t.room for t in self.tabs}
         while me.room is None or me.room in taken:
             me.room = "".join(secrets.choice(LETTERS) for _ in range(4))
-        me.room_ends = time.monotonic() + ROOM_SECONDS
-        await say(me.socket, type="room", room=me.room, version=self.version)
-
-    async def renew(self, me: TabSide) -> None:
-        while True:
-            await asyncio.sleep(5)
-            if me.room and time.monotonic() > me.room_ends:
-                await self.new_room(me)
+        me.room_ends = time.monotonic() + ROOM_SECONDS + 20
+        await say(me.socket, type="room", room=me.room, minutes=ROOM_SECONDS // 60, version=self.version)
 
     async def tab(self, socket: ServerConnection) -> None:
         if len(self.tabs) >= self.most_tabs:
             return await socket.close(4013, "this relay is full")
         me = TabSide(socket)
         self.tabs.add(me)
-        renewing = asyncio.create_task(self.renew(me))
         try:
             await self.new_room(me)
             async for message in socket:
@@ -112,8 +105,14 @@ class Relay:
                     if me.client:
                         await self.pass_on(me, me.client, message)
                     continue
+                if message == "ping":
+                    await socket.send("pong")
+                    continue
                 order = json.loads(message)
-                if order["type"] == "allow" and me.asking:
+                if order["type"] == "renew" and me.room:
+                    me.room = None
+                    await self.new_room(me)
+                elif order["type"] == "allow" and me.asking:
                     old, me.client, me.asking = me.client, me.asking, None
                     me.key, me.passed = str(order["key"]), 0
                     if old:
@@ -131,7 +130,6 @@ class Relay:
                             await other.close(4003, "ended on the page")
                     await self.new_room(me)
         finally:
-            renewing.cancel()
             self.tabs.discard(me)
             why = socket.close_reason or "the tab was closed"
             for other in (me.asking, me.client):
@@ -160,8 +158,11 @@ class Relay:
         self.attempts.append(now)
         try:
             hello = json.loads(await asyncio.wait_for(socket.recv(), 10))
+            if hello.get("type") == "servers":  # this relay has none, and passes on data itself
+                await say(socket, type="servers", servers=[])
+                hello = json.loads(await asyncio.wait_for(socket.recv(), 30))
             place, public, sealed = (str(hello[k])[:20_000] for k in ("place", "public", "sealed"))
-        except (ValueError, KeyError, TypeError, TimeoutError):
+        except (ValueError, KeyError, TypeError, AttributeError, TimeoutError):
             return await socket.close(4000, "not understood")
         known = lambda t: place in (t.key, t.room if now < t.room_ends else None)
         mine = next((t for t in self.tabs if known(t) and not t.asking), None)

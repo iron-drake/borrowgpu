@@ -21,7 +21,7 @@ from .recorder import Program, is_key, record
 from .secure import Cipher, Handshake, split_code
 from .wire import pack, unpack
 
-RELAY = "https://irondrake.dev/borrowgpu/"  # introduces everybody who has no relay of their own
+RELAY = "https://borrowgpu.irondrake.dev/"  # introduces everybody who has no relay of their own. It does not pass on data
 PIECE = 2**17  # WebRTC takes 2**18 at most
 ON_THE_WAY = 8  # pieces that the tab has not confirmed yet
 CONFIRMATION = 2
@@ -51,8 +51,8 @@ def connect(code: str | None = None, url: str | None = None, name: str | None = 
     Later calls need no code: they use the last connection, until it is ended on the page or the tab is closed. `url` is
     the address of a relay. Without it: BORROWGPU_URL, or a relay that runs on this computer, or the public one.
 
-    The data goes directly to the tab if the two networks allow it, and through the relay otherwise, or if `direct` is
-    False.
+    The data goes directly to the tab if the two networks allow it. Otherwise, or if `direct` is False, it goes through the
+    relay, if that passes on data. The public one does not.
     """
     if code:
         place, secret = split_code(code)
@@ -62,13 +62,18 @@ def connect(code: str | None = None, url: str | None = None, name: str | None = 
         if not saved:
             raise TabError("the code from the page is missing")
         place, secret, url = saved["key"], bytes.fromhex(saved["secret"]), url or saved["url"]
-    line = open_line() if direct else None
-    handshake = Handshake(place, secret, {"name": name or f"Python on {platform.node()}", "offer": line and line.offer})
     address = url.rstrip("/").replace("http", "ws", 1) + "/client"
     socket = open_socket(address, max_size=2**21, compression=None, ping_interval=20, ping_timeout=120, legacy=True)
     try:
+        servers = []
+        if direct:
+            socket.send(json.dumps({"type": "servers", "place": place}))
+            servers = hear(socket, 20)["servers"]
+        line = open_line(servers) if direct else None
+        message = {"name": name or f"Python on {platform.node()}", "offer": line and line.offer, "confirms": True}
+        handshake = Handshake(place, secret, message)
         socket.send(json.dumps(handshake.hello))
-        welcome = json.loads(socket.recv(timeout=300))
+        welcome = hear(socket, 300)
     except ConnectionClosed as error:
         raise TabError(f"not connected: {error.rcvd.reason if error.rcvd else error}") from None
     except TimeoutError:
@@ -76,13 +81,31 @@ def connect(code: str | None = None, url: str | None = None, name: str | None = 
         raise TabError("nobody allowed the connection on the page") from None
     cipher, later = handshake.finish(welcome["public"])
     tab = Tab(socket, cipher, line)
+    if not tab.direct and welcome.get("passes") is False:
+        socket.send(json.dumps({"type": "no direct way"}))
+        try:
+            socket.recv(timeout=10)
+            reason = "no direct way between the two networks"
+        except ConnectionClosed as error:
+            reason = error.rcvd.reason if error.rcvd else str(error)
+        tab.close()
+        raise TabError(f"not connected: {reason}")
     files.write(files.KEY, {"url": url, "key": welcome["key"], "secret": later.hex()})
     return tab
 
 
-def open_line() -> DirectLine | None:
+def hear(socket, seconds: float) -> dict:
+    """What the relay says."""
+    message = json.loads(socket.recv(timeout=seconds))
+    if message["type"] == "refused":
+        socket.close()
+        raise TabError(f"not connected: {message['reason']}")
+    return message
+
+
+def open_line(servers: list[dict]) -> DirectLine | None:
     try:
-        return DirectLine()
+        return DirectLine(servers)
     except Exception as error:  # no network for it, or no such library for this computer: the relay can do it
         log.info("no direct connection: %s", error)
         return None
@@ -160,6 +183,8 @@ class Tab:
             if frame[0] == CONFIRMATION:
                 continue
             pieces.append(self._cipher.open(frame))
+            if self._socket is self._relay:  # it may be slow, and the tab should not send faster than this arrives
+                self._socket.send(bytes([CONFIRMATION]))
             if frame[0]:
                 return b"".join(pieces)
 

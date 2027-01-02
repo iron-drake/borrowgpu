@@ -19,7 +19,8 @@ class Closed(Exception):
 class DirectLine:
     """Looks like a socket: `send`, `recv`, `close`. The library wants asyncio, so that runs in a thread of its own."""
 
-    def __init__(self):
+    def __init__(self, servers: list[dict] | None = None):
+        """`servers`: TURN servers, which pass data on if there is no direct way."""
         import webrtc
 
         self._webrtc = webrtc
@@ -29,7 +30,7 @@ class DirectLine:
         self._opened = threading.Event()
         self._over = False
         try:
-            self.offer = self._do(self._start(), 15)
+            self.offer = self._do(self._start(servers or []), 15)
         except BaseException:
             self.close()
             raise
@@ -37,8 +38,9 @@ class DirectLine:
     def _do(self, coroutine, seconds):
         return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result(seconds)
 
-    async def _start(self) -> str:
-        servers = [self._webrtc.RTCIceServer(urls=STUN)]
+    async def _start(self, turn: list[dict]) -> str:
+        server = self._webrtc.RTCIceServer
+        servers = [server(urls=STUN), *(server(urls=t["urls"], username=t["username"], credential=t["credential"]) for t in turn)]
         self._peer = self._webrtc.RTCPeerConnection(self._webrtc.RTCConfiguration(ice_servers=servers))
         self._channel = self._peer.create_data_channel("borrowgpu")
         self._channel.on("open", lambda *_: self._opened.set())

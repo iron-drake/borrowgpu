@@ -1,5 +1,5 @@
 """From Python over the relay to a real page in Chromium: BORROWGPU_TAB=1 pytest tests/test_tab.py (after npm run build).
-BORROWGPU_TAB=firefox does the same in Firefox."""
+BORROWGPU_TAB=firefox does the same in Firefox, BORROWGPU_TAB=public in Chromium with the public relay."""
 
 import json
 import os
@@ -14,11 +14,13 @@ import numpy as np
 import pytest
 import borrowgpu
 import train
+from test_worker import start_worker, stop_worker
 from borrowgpu import files
 
 pytestmark = pytest.mark.skipif("BORROWGPU_TAB" not in os.environ, reason="needs Docker, and BORROWGPU_TAB=1")
 HERE, PORT = Path(__file__).parent, 4330 if os.environ.get("BORROWGPU_TAB") == "firefox" else 4329
-URL = f"http://localhost:{PORT}/test/"
+PUBLIC = os.environ.get("BORROWGPU_TAB") == "public"  # with the relay for everybody, worker/index.ts
+URL = f"http://localhost:{PORT}/" if PUBLIC else f"http://localhost:{PORT}/test/"
 SCRIPT = "tests/open-tab-firefox.mjs" if os.environ.get("BORROWGPU_TAB") == "firefox" else "tests/open-tab.mjs"
 LIMIT = os.environ.get("MEMORY", "900")
 
@@ -41,7 +43,10 @@ def tab(tmp_path_factory):
     if not firefox:
         subprocess.run(["node", "site.ts", URL, str(folder / "site")], check=True, cwd=HERE.parent)
         site = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT + 10), "-d", str(folder / "site")], stderr=subprocess.DEVNULL)
-    relay = subprocess.Popen([sys.executable, "-m", "borrowgpu", "relay", "--port", str(PORT), "--path", "test", "--page", page_url.rstrip("/")], cwd=HERE.parent, env={**os.environ, "PYTHONPATH": "python", "XDG_CACHE_HOME": str(folder)})
+    worker = None
+    if PUBLIC:
+        _, worker = start_worker(PORT, folder, PAGES=page_url.rstrip("/"))
+    relay = None if PUBLIC else subprocess.Popen([sys.executable, "-m", "borrowgpu", "relay", "--port", str(PORT), "--path", "test", "--page", page_url.rstrip("/")], cwd=HERE.parent, env={**os.environ, "PYTHONPATH": "python", "XDG_CACHE_HOME": str(folder)})
     page = subprocess.Popen(
         ["docker", "run", "--rm", "--init", "--oom-score-adj=1000", f"--memory={LIMIT}m", f"--memory-swap={LIMIT}m", "--ipc=host",
          "--network=host", "-u", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp", "-v", f"{HERE.parent}:/app:ro", "-v", f"{folder}:/tab",
@@ -49,7 +54,10 @@ def tab(tmp_path_factory):
     )  # fmt: skip
     yield folder
     page.terminate()
-    relay.terminate()
+    if relay:
+        relay.terminate()
+    if worker:
+        stop_worker(worker)
     if site:
         site.terminate()
 
@@ -65,7 +73,7 @@ def test_everything(tab):
     while (new := wait_for(tab / "code")) == code:
         time.sleep(0.1)
     code = new
-    gpu = borrowgpu.connect(code, name="The test")  # knows the relay on this computer
+    gpu = borrowgpu.connect(code, URL if PUBLIC else None, name="The test")  # knows a relay on this computer
     with pytest.raises(borrowgpu.TabError, match="no tab has this code"):
         borrowgpu.connect(code, URL)  # it only works once
     assert gpu.direct, "the data should not go through the relay"
@@ -121,8 +129,11 @@ def test_everything(tab):
 
     # Another program continues with the key of this one
     gpu.close()
-    again = borrowgpu.connect(direct=False)  # this time through the relay
-    assert not again.direct and again.get(again.run(lambda x: x + 1, 1.0)) == 2
+    if PUBLIC:
+        with pytest.raises(borrowgpu.TabError, match="only introduces"):
+            borrowgpu.connect(direct=False)
+    again = borrowgpu.connect(direct=PUBLIC)  # this time through the relay, if it passes on data
+    assert again.direct == PUBLIC and again.get(again.run(lambda x: x + 1, 1.0)) == 2
 
     # "End the connection" on the page ends everything
     while not (tab / "3-dark.png").exists():

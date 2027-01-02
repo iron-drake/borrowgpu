@@ -38,15 +38,15 @@ const aes = (key: Bytes) => subtle.importKey('raw', key, 'AES-GCM', false, ['enc
 export type Hello = { place: string; public: string; sealed: string };
 
 /** `offer`: for a direct connection with WebRTC. */
-export type Asker = { name: string; offer?: string };
+export type Asker = { name: string; offer?: string; confirms: boolean };
 
 /** Who asks. Fails if they do not know the secret. */
 export async function openHello(hello: Hello, secret: Bytes): Promise<Asker> {
   const sealed = decode(hello.sealed);
   const key = await aes(await derive(secret, asBytes(hello.place), 'hello', 32));
   const opened = await subtle.decrypt({ name: 'AES-GCM', iv: sealed.slice(0, 12), additionalData: decode(hello.public) }, key, sealed.slice(12));
-  const { name, offer } = JSON.parse(new TextDecoder().decode(opened));
-  return { name: String(name).slice(0, 60), offer: typeof offer === 'string' ? offer : undefined };
+  const { name, offer, confirms } = JSON.parse(new TextDecoder().decode(opened));
+  return { name: String(name).slice(0, 60), offer: typeof offer === 'string' ? offer : undefined, confirms: confirms === true };
 }
 
 /** Answers a hello. `next` is the secret for a later connection. */

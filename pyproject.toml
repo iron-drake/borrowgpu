@@ -1,6 +1,6 @@
 [project]
 name = "borrowgpu"
-version = "0.2.0"
+version = "0.3.0"
 description = "Use another computer's GPU through a browser tab, for JAX and PyTorch. Powered by WebGPU, nothing to install there."
 readme = "README.md"
 requires-python = ">=3.12"

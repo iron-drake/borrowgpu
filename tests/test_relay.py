@@ -60,7 +60,14 @@ def test_limit(address):
 def test_passing_on(address):
     base = address.replace("http", "ws")
     with connect(base + "tab") as tab, connect(base + "client") as client:
+        first = json.loads(tab.recv())["room"]
+        tab.send("ping")
+        assert tab.recv() == "pong"
+        tab.send(json.dumps({"type": "renew"}))  # the code on the page has expired
         room = json.loads(tab.recv())["room"]
+        assert room != first
+        client.send(json.dumps({"type": "servers", "place": room}))
+        assert json.loads(client.recv()) == {"type": "servers", "servers": []}
         client.send(json.dumps({"place": room, "public": "p", "sealed": "s"}))
         assert json.loads(tab.recv()) == {"type": "asks", "place": room, "public": "p", "sealed": "s"}
         client.send(b"too early")

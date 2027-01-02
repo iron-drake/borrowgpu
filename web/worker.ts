@@ -18,10 +18,10 @@ export type News =
   | { type: 'asks'; name: string }
   | { type: 'connected'; name: string }
   | { type: 'disconnected' }
-  | { type: 'offline' }
+  | { type: 'offline'; reason?: string }
   | { type: 'job'; text: string; failed?: boolean }
   | { type: 'progress'; progress: Progress; used: number }
-  | { type: 'offer'; sdp: string }
+  | { type: 'offer'; sdp: string; servers: RTCIceServer[] }
   | { type: 'frame'; frame: Bytes }
   | { type: 'hang up' };
 export type Order =
@@ -42,16 +42,30 @@ let queue = Promise.resolve();
 
 /** Who wants to compute here and knows the secret, but is not allowed yet. */
 let relay = '';
-let asking: { hello: Hello; secret: Bytes; asker: Asker } | undefined;
+let wait = 3000; // milliseconds until the next attempt
+let asking: { hello: Hello; secret: Bytes; asker: Asker; servers: RTCIceServer[] } | undefined;
+let renewing: ReturnType<typeof setTimeout> | undefined;
 /** The second part of the code. The relay only knows the first. */
 let secret = '';
 /** With these, the same computer comes back without a code, until the connection is ended here. */
 let again: { key: string; secret: Bytes } | undefined;
 type Path = { send(frame: Bytes): void | Promise<void> };
-type Line = { cipher: Cipher; collector: Collector; sending: Promise<void>; receiving: Promise<void>; path: Path };
+type Line = { cipher: Cipher; collector: Collector; sending: Promise<void>; receiving: Promise<void>; path: Path; confirms: boolean };
 let line: Line | undefined;
 
-const throughRelay: Path = { send: (frame) => void (socket?.readyState === WebSocket.OPEN && socket.send(frame)) };
+/** Frames on their way through the relay. Python confirms each, so that none pile up there. */
+const MOST_OPEN = 16;
+let open = 0;
+let confirmed: (() => void) | undefined;
+const throughRelay: Path = {
+  async send(frame) {
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    socket.send(frame);
+    if (!line?.confirms || frame.length === 1) return;
+    open++;
+    while (open >= MOST_OPEN) await new Promise<void>((resolve) => (confirmed = resolve));
+  },
+};
 const MOST_WAITING = 4 * 2 ** 20;
 let waiting = 0;
 let goOn: (() => void) | undefined;
@@ -108,19 +122,26 @@ function connect(): void {
   address.protocol = address.protocol.replace('http', 'ws');
   const now = (socket = new WebSocket(address));
   now.binaryType = 'arraybuffer';
-  now.onmessage = ({ data }) => (typeof data === 'string' ? void hear(JSON.parse(data)) : receive(new Uint8Array(data), throughRelay));
+  // Without this, a quiet connection would be closed on the way
+  const pulse = setInterval(() => now.readyState === WebSocket.OPEN && now.send('ping'), 45_000);
+  now.onmessage = ({ data }) => data !== 'pong' && (typeof data === 'string' ? void hear(JSON.parse(data)) : receive(new Uint8Array(data), throughRelay));
   now.onclose = () => {
+    clearInterval(pulse);
+    clearTimeout(renewing);
     asking = undefined;
     closeSession();
-    tell({ type: 'offline' });
-    setTimeout(connect, 3000);
+    if (wait === 3000) tell({ type: 'offline' });
+    setTimeout(connect, wait);
+    wait = 3000;
   };
 }
 
-async function hear(news: { type: string; room: string; version: string } & Hello): Promise<void> {
+async function hear(news: { type: string; room: string; reason?: string; minutes: number; version: string; servers?: RTCIceServer[] } & Hello): Promise<void> {
   if (news.type === 'room') {
     secret = newSecret();
     tell({ type: 'code', code: news.room + secret, version: news.version });
+    clearTimeout(renewing);
+    renewing = setTimeout(() => say({ type: 'renew' }), news.minutes * 60_000);
   }
   if (news.type === 'asks') {
     const returning = news.place === again?.key;
@@ -132,9 +153,13 @@ async function hear(news: { type: string; room: string; version: string } & Hell
     } catch {
       return void say({ type: 'refuse', reason: 'the code is wrong' });
     }
-    asking = { hello: news, secret: known, asker };
+    asking = { hello: news, secret: known, asker, servers: news.servers ?? [] };
     if (returning) return allow();
     tell({ type: 'asks', name: asker.name });
+  }
+  if (news.type === 'refused') {
+    wait = 60_000;
+    tell({ type: 'offline', reason: `The relay says: ${news.reason}.` });
   }
   if (news.type === 'gone') {
     asking = undefined;
@@ -145,28 +170,28 @@ async function hear(news: { type: string; room: string; version: string } & Hell
 
 async function allow(): Promise<void> {
   if (!asking) return;
-  const { hello, secret: known, asker } = asking;
+  const { hello, secret: known, asker, servers } = asking;
   asking = undefined;
   const { public: own, cipher, next } = await accept(hello, known);
   again = { key: encode(crypto.getRandomValues(new Uint8Array(18))), secret: next };
-  line = { cipher, collector: new Collector(2 ** 30), sending: Promise.resolve(), receiving: Promise.resolve(), path: throughRelay };
-  waiting = 0;
+  line = { cipher, collector: new Collector(2 ** 30), sending: Promise.resolve(), receiving: Promise.resolve(), path: throughRelay, confirms: asker.confirms };
+  waiting = open = 0;
   session ??= new Session((progress) => {
     tell({ type: 'progress', progress, used: used() });
     send({ type: 'progress', ...progress, used: used() });
   });
   say({ type: 'allow', public: own, key: again.key });
-  const answer = asker.offer ? await answerTo(asker.offer) : undefined;
+  const answer = asker.offer ? await answerTo(asker.offer, servers) : undefined;
   send({ type: 'hello', ...facts, answer });
   tell({ type: 'connected', name: asker.name });
 }
 
 /** The page opens the other end of the direct line. */
-function answerTo(offer: string): Promise<string | undefined> {
+function answerTo(offer: string, servers: RTCIceServer[]): Promise<string | undefined> {
   return new Promise((resolve) => {
     answered = resolve;
     setTimeout(resolve, 5000);
-    tell({ type: 'offer', sdp: offer });
+    tell({ type: 'offer', sdp: offer, servers });
   });
 }
 
@@ -175,6 +200,10 @@ function receive(frame: Bytes, from: Path): void {
   const current = line;
   const working = session;
   if (!current || !working) return;
+  if (frame.length === 1 && frame[0] === CONFIRMATION[0]) {
+    open--;
+    return confirmed?.();
+  }
   current.receiving = current.receiving
     .then(async () => {
       const opened = await current.cipher.open(frame);
@@ -197,6 +226,8 @@ function closeSession(): void {
   session = line = again = undefined;
   tell({ type: 'hang up' });
   goOn?.();
+  open = 0;
+  confirmed?.();
   old?.stop();
   queue = queue.then(() => old?.close());
   if (old) tell({ type: 'disconnected' });

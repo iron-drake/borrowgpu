@@ -15,10 +15,11 @@ export class DirectLine {
     this.#order = order;
   }
 
-  async answer(sdp: string): Promise<void> {
+  /** `servers`: TURN servers, which pass data on if there is no direct way. */
+  async answer(sdp: string, servers: RTCIceServer[]): Promise<void> {
     this.close();
     try {
-      const peer = (this.#peer = new RTCPeerConnection({ iceServers: [{ urls: STUN }] }));
+      const peer = (this.#peer = new RTCPeerConnection({ iceServers: [{ urls: STUN }, ...servers] }));
       peer.ondatachannel = ({ channel }) => {
         channel.binaryType = 'arraybuffer';
         channel.bufferedAmountLowThreshold = MOST_WAITING / 2;

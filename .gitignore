@@ -7,3 +7,5 @@ data/
 # built by node build.ts
 python/borrowgpu/web/
 site/
+worker/.wrangler/
+.wrangler/

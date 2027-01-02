@@ -23,7 +23,7 @@ async function stayAwake(): Promise<void> {
 
 let speeds: { step: number; at: number }[] = [];
 worker.onmessage = ({ data }: MessageEvent<News>) => {
-  if (data.type === 'offer') void direct.answer(data.sdp);
+  if (data.type === 'offer') void direct.answer(data.sdp, data.servers);
   if (data.type === 'frame') direct.send(data.frame);
   if (data.type === 'hang up') direct.close();
   if (data.type === 'ready') state(`Ready: ${(gpu = data.gpu)}. Connecting…`);
@@ -56,7 +56,7 @@ worker.onmessage = ({ data }: MessageEvent<News>) => {
     show('pairing');
   }
   if (data.type === 'offline') {
-    state('The connection was lost. Trying again…');
+    state(`${data.reason ?? 'The connection was lost.'} Trying again…`);
     show();
   }
   if (data.type === 'job') {

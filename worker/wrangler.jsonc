@@ -1,0 +1,18 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "borrowgpu-relay",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": false,
+  "routes": [{ "pattern": "borrowgpu.irondrake.dev", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
+  "vars": {
+    "PAGES": "https://iron-drake.github.io",
+    "TABS_PER_VISITOR": 10,
+    "ATTEMPTS_PER_MINUTE": 20,
+    "TURN_PER_VISITOR": 20,
+    "TURN_PER_DAY": 400
+  }
+  // Two secrets turn on TURN, for networks without a direct way: TURN_KEY_ID and TURN_KEY_TOKEN
+}
