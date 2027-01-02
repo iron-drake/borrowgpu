@@ -82,7 +82,8 @@ For the computer with the GPU: the page can only do the arithmetic listed in `sr
 cannot reach files, programs or other tabs. It uses 3 GB of GPU memory at most, and "End the connection" stops everything.
 It can make the computer slow and warm.
 
-For your data: what is sent is encrypted from Python to the tab, with a secret that is part of the code. The relay cannot
+For your data: the computer that lends its GPU has your weights and training data in its memory, and somebody with enough
+skill could read them there. So only use one whose owner you trust with them. On the way, what is sent is encrypted from Python to the tab, with a secret that is part of the code. The relay cannot
 read it, and normally only introduces the two sides. But who hands out the page could hand out another one. So use a page
 that you trust. The one on GitHub Pages is built from this repository by GitHub itself.
 
