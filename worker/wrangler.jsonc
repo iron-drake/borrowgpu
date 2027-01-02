@@ -3,8 +3,8 @@
   "name": "borrowgpu-relay",
   "main": "index.ts",
   "compatibility_date": "2026-12-15",
-  "workers_dev": false,
-  "routes": [{ "pattern": "borrowgpu.irondrake.dev", "custom_domain": true }],
+  // The address borrowgpu.irondrake.dev is set in Cloudflare's dashboard, so that the token for this needs no rights to the domain
+  "workers_dev": true,
   "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
   "vars": {
