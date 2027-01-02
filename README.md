@@ -116,7 +116,8 @@ Differences: WebGPU allows an error of 2^-11 in the sine and cosine. NaN in a ma
 
 ## How fast is it?
 
-A Mac with an M3, controlled from a server with 4 cores and no GPU, 1 January 2027. In Edge 159, directly connected:
+A Mac with an M3, controlled from a server with 4 cores and no GPU, 1 and 2 January 2027. In Edge 159,
+directly connected. Both are in the same home network, so over the internet, the first two lines will be slower:
 
 | | |
 |---|---|
