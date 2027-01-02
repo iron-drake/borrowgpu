@@ -81,6 +81,7 @@ def connect(code: str | None = None, url: str | None = None, name: str | None = 
         raise TabError("nobody allowed the connection on the page") from None
     cipher, later = handshake.finish(welcome["public"])
     tab = Tab(socket, cipher, line)
+    files.write(files.KEY, {"url": url, "key": welcome["key"], "secret": later.hex()})
     if not tab.direct and welcome.get("passes") is False:
         socket.send(json.dumps({"type": "no direct way"}))
         try:
@@ -90,7 +91,6 @@ def connect(code: str | None = None, url: str | None = None, name: str | None = 
             reason = error.rcvd.reason if error.rcvd else str(error)
         tab.close()
         raise TabError(f"not connected: {reason}")
-    files.write(files.KEY, {"url": url, "key": welcome["key"], "secret": later.hex()})
     return tab
 
 
