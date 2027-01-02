@@ -2,7 +2,7 @@
 name: Relay
 on:
   push:
-    branches: [main, cloudflare]
+    branches: [main]
     paths: [worker/**, .github/workflows/relay.yml]
   workflow_dispatch:
 permissions:
